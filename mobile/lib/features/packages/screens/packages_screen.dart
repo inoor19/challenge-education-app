@@ -91,12 +91,14 @@ class _PackagesScreenState extends ConsumerState<PackagesScreen> {
               (item) => item.id == package.id,
               orElse: () => package,
             );
+            final store = ref.read(iapServiceProvider).store;
 
             return Directionality(
               textDirection: TextDirection.rtl,
               child: _PackageDetailsSheet(
                 package: freshPackage,
                 isPurchasing: state.isPurchasing,
+                storePrice: state.storePriceFor(freshPackage, store),
                 onBuy: () =>
                     ref.read(packageProvider.notifier).buy(freshPackage),
               ),
@@ -468,12 +470,14 @@ class _PackageCard extends StatelessWidget {
 class _PackageDetailsSheet extends StatelessWidget {
   final QuestionPackage package;
   final bool isPurchasing;
+  final String? storePrice;
   final VoidCallback onBuy;
 
   const _PackageDetailsSheet({
     required this.package,
     required this.isPurchasing,
     required this.onBuy,
+    this.storePrice,
   });
 
   @override
@@ -629,7 +633,7 @@ class _PackageDetailsSheet extends StatelessWidget {
                             const SizedBox(width: 10),
                             Expanded(
                               child: Text(
-                                _priceLabel(package),
+                                _priceLabel(package, storePrice: storePrice),
                                 style: const TextStyle(
                                   fontFamily: 'Tajawal',
                                   color: AppTheme.textDark,
@@ -1073,8 +1077,12 @@ String _lessonNames(QuestionPackage package) {
   return package.lessons.map((lesson) => lesson.name).join('، ');
 }
 
-String _priceLabel(QuestionPackage package) {
+String _priceLabel(QuestionPackage package, {String? storePrice}) {
   if (package.isFree) return 'مجانية';
+  // Prefer the store's own localized price (what will actually be charged)
+  // over our database's price field, which is for internal reporting and
+  // can drift from what App Store Connect / Play Console actually charge.
+  if (storePrice != null && storePrice.isNotEmpty) return storePrice;
   if (package.price == null || package.price!.isEmpty) return 'السعر غير محدد';
   return '${package.price} ر.س';
 }

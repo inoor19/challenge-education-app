@@ -15,6 +15,7 @@ class PackageState {
   final bool isPurchasing;
   final String? error;
   final String? successMessage;
+  final Map<String, ProductDetails> storeProducts;
 
   const PackageState({
     this.packages = const [],
@@ -22,6 +23,7 @@ class PackageState {
     this.isPurchasing = false,
     this.error,
     this.successMessage,
+    this.storeProducts = const {},
   });
 
   PackageState copyWith({
@@ -31,6 +33,7 @@ class PackageState {
     String? error,
     String? successMessage,
     bool clearMessages = false,
+    Map<String, ProductDetails>? storeProducts,
   }) =>
       PackageState(
         packages: packages ?? this.packages,
@@ -38,7 +41,18 @@ class PackageState {
         isPurchasing: isPurchasing ?? this.isPurchasing,
         error: clearMessages ? null : error,
         successMessage: clearMessages ? null : successMessage,
+        storeProducts: storeProducts ?? this.storeProducts,
       );
+
+  /// The store's own localized, formatted price for [package] on [store]
+  /// (e.g. "SAR 34.99"), if we've fetched it. Null on web/desktop, before
+  /// the store has responded, or if the product isn't set up in the store
+  /// yet - callers must keep a fallback for that.
+  String? storePriceFor(QuestionPackage package, String store) {
+    final productId = package.productIdForStore(store);
+    if (productId == null) return null;
+    return storeProducts[productId]?.price;
+  }
 }
 
 class PackageNotifier extends StateNotifier<PackageState> {
@@ -64,6 +78,7 @@ class PackageNotifier extends StateNotifier<PackageState> {
       final packages = data.map((j) => QuestionPackage.fromJson(j)).toList();
       _indexProducts(packages);
       state = state.copyWith(packages: packages, isLoading: false);
+      unawaited(_loadStorePrices(packages));
     } catch (e) {
       state = state.copyWith(
         isLoading: false,
@@ -73,6 +88,27 @@ class PackageNotifier extends StateNotifier<PackageState> {
         ),
       );
     }
+  }
+
+  /// Fetches the store's own price for every paid package so the UI can show
+  /// what the store will actually charge instead of our database's price
+  /// field. Best-effort: failures are swallowed since callers fall back to
+  /// the database price when a store price isn't available.
+  Future<void> _loadStorePrices(List<QuestionPackage> packages) async {
+    final productIds = packages
+        .where((p) => !p.isFree)
+        .map((p) => p.productIdForStore(_iap.store))
+        .whereType<String>()
+        .where((id) => id.isNotEmpty)
+        .toSet();
+    if (productIds.isEmpty) return;
+
+    final products = await _iap.loadProducts(productIds);
+    if (products.isEmpty) return;
+
+    state = state.copyWith(
+      storeProducts: {...state.storeProducts, ...products},
+    );
   }
 
   Future<void> buy(QuestionPackage package) async {
@@ -120,8 +156,17 @@ class PackageNotifier extends StateNotifier<PackageState> {
       final package = _packagesByProductId[purchase.productID];
       if (package == null) continue;
 
+      // Only mark the store transaction as delivered once we know it truly
+      // was. For "purchased"/"restored" this stays false until our backend
+      // confirms the receipt with Apple/Google below — completing (iOS) or
+      // acknowledging (Android) a purchase we couldn't verify would silence
+      // the store's own automatic refund protection for a purchase the user
+      // paid for but never actually received the content for.
+      var shouldComplete = true;
+
       if (purchase.status == PurchaseStatus.purchased ||
           purchase.status == PurchaseStatus.restored) {
+        shouldComplete = false;
         try {
           final result = await _api.verifyPurchase(
             _iap.payloadForPurchase(package: package, purchase: purchase),
@@ -130,10 +175,34 @@ class PackageNotifier extends StateNotifier<PackageState> {
               .map((j) => QuestionPackage.fromJson(j))
               .toList();
           _mergeOwned(owned);
-          state = state.copyWith(
-            isPurchasing: false,
-            successMessage: 'تم تفعيل الحزمة بنجاح.',
-          );
+
+          final purchaseInfo = result['purchase'] as Map<String, dynamic>?;
+          final verifiedStatus = purchaseInfo?['status'] as String?;
+
+          switch (verifiedStatus) {
+            case 'verified':
+              shouldComplete = true;
+              state = state.copyWith(
+                isPurchasing: false,
+                successMessage: 'تم تفعيل الحزمة بنجاح.',
+              );
+              break;
+            case 'pending':
+              // Apple/Google side is still being confirmed (or our server
+              // briefly failed to reach the store) - don't claim success.
+              state = state.copyWith(
+                isPurchasing: false,
+                successMessage:
+                    'تم استلام عملية الشراء وجاري تأكيدها، قد يستغرق ذلك بضع دقائق.',
+              );
+              break;
+            default:
+              state = state.copyWith(
+                isPurchasing: false,
+                error:
+                    'تعذر تأكيد عملية الشراء. تواصل مع الدعم إذا استمرت المشكلة.',
+              );
+          }
         } catch (e) {
           state = state.copyWith(
             isPurchasing: false,
@@ -152,7 +221,9 @@ class PackageNotifier extends StateNotifier<PackageState> {
         state = state.copyWith(isPurchasing: false);
       }
 
-      await _iap.completePurchase(purchase);
+      if (shouldComplete) {
+        await _iap.completePurchase(purchase);
+      }
     }
   }
 
