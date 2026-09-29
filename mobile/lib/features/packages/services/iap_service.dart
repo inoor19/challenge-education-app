@@ -55,6 +55,28 @@ class IapService {
     return response.productDetails.first;
   }
 
+  /// Batch product lookup used to show the store's own localized price
+  /// (e.g. "SAR 34.99") instead of our database's price field, which can
+  /// drift from what the store actually charges. Silently returns an empty
+  /// map on web/desktop or any store failure - callers must have a fallback.
+  Future<Map<String, ProductDetails>> loadProducts(
+    Set<String> productIds,
+  ) async {
+    if (kIsWeb || productIds.isEmpty) {
+      return {};
+    }
+    try {
+      if (!await isAvailable()) return {};
+      final response = await _iap.queryProductDetails(productIds);
+      if (response.error != null) return {};
+      return {
+        for (final product in response.productDetails) product.id: product,
+      };
+    } catch (_) {
+      return {};
+    }
+  }
+
   Future<void> buyPackage(QuestionPackage package) async {
     if (kIsWeb) {
       throw const UserFacingException(
