@@ -79,6 +79,19 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = const AuthState();
   }
 
+  /// Updates the signed-in user's name. Throws on failure so the caller can
+  /// show the server's message (e.g. a validation error) where it happened.
+  Future<void> updateName(String name) async {
+    final data = await _api.updateProfile(name: name);
+    state = AuthState(user: AuthUser.fromJson(data));
+  }
+
+  /// Permanently deletes the account, then signs out locally.
+  Future<void> deleteAccount(String password) async {
+    await _api.deleteAccount(password: password);
+    state = const AuthState();
+  }
+
   Future<bool> tryAutoLogin() async {
     final hasToken = await _api.hasToken();
     if (!hasToken) return false;

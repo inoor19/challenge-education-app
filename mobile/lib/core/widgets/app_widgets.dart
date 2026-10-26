@@ -385,3 +385,52 @@ class ArenaPanel extends StatelessWidget {
     );
   }
 }
+
+/// Asks the user to confirm signing out. Returns true only when they tap
+/// "تسجيل الخروج"; dismissing the dialog or tapping "إلغاء" returns false.
+/// Signing out only returns to the login screen — it never closes the app.
+Future<bool> confirmLogout(BuildContext context) async {
+  final confirmed = await showDialog<bool>(
+    context: context,
+    builder: (context) => Directionality(
+      textDirection: TextDirection.rtl,
+      child: AlertDialog(
+        icon: const Icon(Icons.logout_rounded, color: AppTheme.danger),
+        title: const Text(
+          'تسجيل الخروج',
+          style: TextStyle(
+            fontFamily: 'Tajawal',
+            fontWeight: FontWeight.w900,
+            color: AppTheme.textDark,
+          ),
+        ),
+        content: const Text(
+          'هل أنت متأكد أنك تريد تسجيل الخروج؟ ستحتاج إلى إدخال بريدك الإلكتروني وكلمة المرور للدخول مرة أخرى.',
+          style: TextStyle(
+            fontFamily: 'Tajawal',
+            color: AppTheme.textMuted,
+            height: 1.5,
+          ),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text(
+              'إلغاء',
+              style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w700),
+            ),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: FilledButton.styleFrom(backgroundColor: AppTheme.danger),
+            child: const Text(
+              'تسجيل الخروج',
+              style: TextStyle(fontFamily: 'Tajawal', fontWeight: FontWeight.w800),
+            ),
+          ),
+        ],
+      ),
+    ),
+  );
+  return confirmed ?? false;
+}
