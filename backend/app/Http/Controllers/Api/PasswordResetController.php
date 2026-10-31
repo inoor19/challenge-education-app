@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\User;
+use App\Support\CodeEmail;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -63,7 +64,7 @@ class PasswordResetController extends Controller
             RateLimiter::clear($this->attemptsKey($user->email));
 
             try {
-                Mail::html($this->emailHtml($user->name, $code), function ($message) use ($user) {
+                Mail::html(CodeEmail::html($user->name, $code, 'طلبت إعادة تعيين كلمة المرور. استخدم هذا الرمز في التطبيق:', self::CODE_TTL_MINUTES), function ($message) use ($user) {
                     $message->to($user->email)->subject('رمز إعادة تعيين كلمة المرور - ساحة التنافس');
                 });
             } catch (\Throwable $e) {
@@ -114,6 +115,10 @@ class PasswordResetController extends Controller
 
         DB::transaction(function () use ($user, $validated) {
             $user->update(['password' => Hash::make($validated['password'])]);
+            // Receiving the code proves the email is theirs.
+            if ($user->email_verified_at === null) {
+                $user->forceFill(['email_verified_at' => now()])->save();
+            }
             DB::table('password_reset_tokens')->where('email', $user->email)->delete();
             // Whoever had the old password is signed out everywhere.
             $user->tokens()->delete();
@@ -127,22 +132,5 @@ class PasswordResetController extends Controller
     private function attemptsKey(string $email): string
     {
         return 'password-reset-verify:'.Str::lower($email);
-    }
-
-    private function emailHtml(string $name, string $code): string
-    {
-        $name = e($name);
-        $minutes = self::CODE_TTL_MINUTES;
-
-        return <<<HTML
-<div dir="rtl" style="font-family:Tahoma,Arial,sans-serif;max-width:480px;margin:auto;padding:24px;color:#202124">
-  <h2 style="margin:0 0 12px">ساحة التنافس</h2>
-  <p>مرحباً {$name}،</p>
-  <p>طلبت إعادة تعيين كلمة المرور. استخدم هذا الرمز في التطبيق:</p>
-  <p style="font-size:32px;font-weight:bold;letter-spacing:8px;text-align:center;background:#F3ECF0;border-radius:12px;padding:16px;direction:ltr">{$code}</p>
-  <p>الرمز صالح لمدة {$minutes} دقيقة.</p>
-  <p style="color:#6F7177;font-size:13px">إذا لم تطلب ذلك، تجاهل هذه الرسالة وستبقى كلمة مرورك كما هي.</p>
-</div>
-HTML;
     }
 }

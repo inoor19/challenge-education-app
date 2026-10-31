@@ -4,9 +4,9 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../setup/screens/select_grade_screen.dart';
 import '../providers/auth_provider.dart';
 import 'login_screen.dart';
+import 'verify_email_screen.dart';
 
 class SplashScreen extends ConsumerStatefulWidget {
   static const onboardingCompletedKey = 'onboarding_completed';
@@ -116,8 +116,9 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     if (!mounted) return;
     Navigator.of(context).pushReplacement(
       MaterialPageRoute(
-        builder: (_) =>
-            isLoggedIn ? const SelectGradeScreen() : const LoginScreen(),
+        builder: (_) => isLoggedIn
+            ? screenAfterSignIn(ref.read(authProvider).user)
+            : const LoginScreen(),
       ),
     );
   }

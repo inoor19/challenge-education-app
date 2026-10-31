@@ -86,6 +86,18 @@ class ApiClient {
     return resp.data as Map<String, dynamic>;
   }
 
+  // ─── Email verification ─────────────────────────────────────────────────
+
+  Future<String> sendEmailVerificationCode() async {
+    final resp = await _dio.post('/email/verification-code');
+    return (resp.data as Map<String, dynamic>)['message'] as String;
+  }
+
+  Future<Map<String, dynamic>> verifyEmail(String code) async {
+    final resp = await _dio.post('/email/verify', data: {'code': code});
+    return resp.data as Map<String, dynamic>;
+  }
+
   // ─── Password reset (public) ─────────────────────────────────────────────
 
   Future<String> requestPasswordResetCode(String email) async {

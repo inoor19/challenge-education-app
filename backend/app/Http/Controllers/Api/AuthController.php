@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\UserResource;
 use App\Models\User;
+use App\Services\EmailVerificationService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -12,13 +13,15 @@ use Illuminate\Validation\ValidationException;
 
 class AuthController extends Controller
 {
-    public function register(Request $request): JsonResponse
+    public function register(Request $request, EmailVerificationService $verification): JsonResponse
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
             'email' => ['required', 'email', 'max:255', 'unique:users,email'],
             'password' => ['required', 'string', 'min:8', 'confirmed'],
             'device_name' => ['nullable', 'string'],
+        ], [
+            'email.unique' => 'هذا البريد مسجل مسبقاً. إذا كان بريدك، استخدم "نسيت كلمة المرور".',
         ]);
 
         $user = User::create([
@@ -28,6 +31,8 @@ class AuthController extends Controller
             'role' => 'teacher',
             'is_active' => true,
         ]);
+
+        $verification->send($user);
 
         $token = $user->createToken($request->device_name ?? 'mobile-app')->plainTextToken;
 

@@ -3,9 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../setup/screens/select_grade_screen.dart';
 import '../providers/auth_provider.dart';
 import 'forgot_password_screen.dart';
+import 'verify_email_screen.dart';
 
 enum _AuthMode { login, register }
 
@@ -53,7 +53,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (success && mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const SelectGradeScreen()),
+        MaterialPageRoute(
+          builder: (_) => screenAfterSignIn(
+            ref.read(authProvider).user,
+            // Registration already emailed the first code.
+            codeAlreadySent: _mode == _AuthMode.register,
+          ),
+        ),
       );
     }
   }

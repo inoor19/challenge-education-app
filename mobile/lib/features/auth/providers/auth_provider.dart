@@ -86,6 +86,13 @@ class AuthNotifier extends StateNotifier<AuthState> {
     state = AuthState(user: AuthUser.fromJson(data));
   }
 
+  /// Confirms the signed-in user's email with the 6-digit code. Throws on a
+  /// wrong or expired code so the screen can show the server's message.
+  Future<void> verifyEmail(String code) async {
+    final data = await _api.verifyEmail(code);
+    state = AuthState(user: AuthUser.fromJson(data));
+  }
+
   /// Permanently deletes the account, then signs out locally.
   Future<void> deleteAccount(String password) async {
     await _api.deleteAccount(password: password);

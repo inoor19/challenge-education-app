@@ -114,4 +114,8 @@ return [
 
     'password_timeout' => env('AUTH_PASSWORD_TIMEOUT', 10800),
 
+    // Block the app API for unverified emails. Turn on only once the app
+    // version with the verify screen is live on both stores.
+    'require_email_verification' => env('REQUIRE_EMAIL_VERIFICATION', false),
+
 ];
