@@ -18,6 +18,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->alias([
             'verified' => \Illuminate\Auth\Middleware\EnsureEmailIsVerified::class,
+            'email.verified.api' => \App\Http\Middleware\EnsureEmailVerifiedForApi::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions) {

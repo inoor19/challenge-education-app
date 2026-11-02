@@ -3,9 +3,12 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\ChallengeController;
 use App\Http\Controllers\Api\ChapterController;
+use App\Http\Controllers\Api\EmailVerificationController;
 use App\Http\Controllers\Api\GradeController;
 use App\Http\Controllers\Api\LessonController;
 use App\Http\Controllers\Api\PackageController;
+use App\Http\Controllers\Api\PasswordResetController;
+use App\Http\Controllers\Api\ProfileController;
 use App\Http\Controllers\Api\PurchaseController;
 use App\Http\Controllers\Api\QuestionController;
 use App\Http\Controllers\Api\SubjectController;
@@ -21,13 +24,24 @@ use Illuminate\Support\Facades\Route;
 // Public auth routes
 Route::post('/register', [AuthController::class, 'register']);
 Route::post('/login', [AuthController::class, 'login']);
+Route::middleware('throttle:10,1')->group(function () {
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendCode']);
+    Route::post('/reset-password', [PasswordResetController::class, 'reset']);
+});
 
 // Protected routes (Sanctum token required)
-Route::middleware('auth:sanctum')->group(function () {
+Route::middleware(['auth:sanctum', 'email.verified.api'])->group(function () {
 
     // Auth
     Route::post('/logout', [AuthController::class, 'logout']);
     Route::get('/me', [AuthController::class, 'me']);
+    Route::post('/email/verification-code', [EmailVerificationController::class, 'send'])->middleware('throttle:10,1');
+    Route::post('/email/verify', [EmailVerificationController::class, 'verify'])->middleware('throttle:10,1');
+
+    // Profile
+    Route::put('/profile', [ProfileController::class, 'update']);
+    Route::put('/profile/password', [ProfileController::class, 'updatePassword']);
+    Route::delete('/profile', [ProfileController::class, 'destroy']);
 
     // Educational hierarchy
     Route::get('/grades', [GradeController::class, 'index']);

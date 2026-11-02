@@ -364,12 +364,14 @@ class AuthUser {
   final String name;
   final String email;
   final String role;
+  final bool emailVerified;
 
   const AuthUser({
     required this.id,
     required this.name,
     required this.email,
     required this.role,
+    this.emailVerified = true,
   });
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
@@ -377,6 +379,8 @@ class AuthUser {
         name: json['name'],
         email: json['email'],
         role: json['role'],
+        // Older servers don't send the flag; treat those accounts as verified.
+        emailVerified: json['email_verified'] as bool? ?? true,
       );
 }
 

@@ -8,6 +8,7 @@ import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/screens/login_screen.dart';
+import '../../auth/screens/profile_screen.dart';
 import '../../challenge/screens/saved_challenges_screen.dart';
 import '../../packages/screens/packages_screen.dart';
 import '../providers/setup_provider.dart';
@@ -30,6 +31,7 @@ class _SelectGradeScreenState extends ConsumerState<SelectGradeScreen> {
   }
 
   Future<void> _logout() async {
+    if (!await confirmLogout(context)) return;
     await ref.read(authProvider.notifier).logout();
     if (mounted) {
       Navigator.of(context).pushReplacement(
@@ -149,6 +151,9 @@ class _SelectGradeScreenState extends ConsumerState<SelectGradeScreen> {
                 userName:
                     userName == null || userName.isEmpty ? 'معلمنا' : userName,
                 onLogout: _logout,
+                onProfile: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
               ),
             ),
             SliverToBoxAdapter(
@@ -218,10 +223,12 @@ class _SelectGradeScreenState extends ConsumerState<SelectGradeScreen> {
 class _HomeHeader extends StatelessWidget {
   final String userName;
   final VoidCallback onLogout;
+  final VoidCallback onProfile;
 
   const _HomeHeader({
     required this.userName,
     required this.onLogout,
+    required this.onProfile,
   });
 
   @override
@@ -276,6 +283,16 @@ class _HomeHeader extends StatelessWidget {
                     ],
                   ),
                 ),
+                IconButton.filledTonal(
+                  onPressed: onProfile,
+                  tooltip: 'الملف الشخصي',
+                  icon: const Icon(Icons.person_rounded),
+                  style: IconButton.styleFrom(
+                    backgroundColor: Colors.white.withValues(alpha: 0.16),
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+                const SizedBox(width: 8),
                 IconButton.filledTonal(
                   onPressed: onLogout,
                   tooltip: 'تسجيل الخروج',

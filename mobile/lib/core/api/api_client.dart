@@ -86,6 +86,63 @@ class ApiClient {
     return resp.data as Map<String, dynamic>;
   }
 
+  // ─── Email verification ─────────────────────────────────────────────────
+
+  Future<String> sendEmailVerificationCode() async {
+    final resp = await _dio.post('/email/verification-code');
+    return (resp.data as Map<String, dynamic>)['message'] as String;
+  }
+
+  Future<Map<String, dynamic>> verifyEmail(String code) async {
+    final resp = await _dio.post('/email/verify', data: {'code': code});
+    return resp.data as Map<String, dynamic>;
+  }
+
+  // ─── Password reset (public) ─────────────────────────────────────────────
+
+  Future<String> requestPasswordResetCode(String email) async {
+    final resp = await _dio.post('/forgot-password', data: {'email': email});
+    return (resp.data as Map<String, dynamic>)['message'] as String;
+  }
+
+  Future<String> resetPassword({
+    required String email,
+    required String code,
+    required String password,
+  }) async {
+    final resp = await _dio.post('/reset-password', data: {
+      'email': email,
+      'code': code,
+      'password': password,
+      'password_confirmation': password,
+    });
+    return (resp.data as Map<String, dynamic>)['message'] as String;
+  }
+
+  // ─── Profile ─────────────────────────────────────────────────────────────
+
+  Future<Map<String, dynamic>> updateProfile({required String name}) async {
+    final resp = await _dio.put('/profile', data: {'name': name});
+    return resp.data as Map<String, dynamic>;
+  }
+
+  Future<String> changePassword({
+    required String currentPassword,
+    required String newPassword,
+  }) async {
+    final resp = await _dio.put('/profile/password', data: {
+      'current_password': currentPassword,
+      'password': newPassword,
+      'password_confirmation': newPassword,
+    });
+    return (resp.data as Map<String, dynamic>)['message'] as String;
+  }
+
+  Future<void> deleteAccount({required String password}) async {
+    await _dio.delete('/profile', data: {'password': password});
+    await clearToken();
+  }
+
   // ─── Educational hierarchy ───────────────────────────────────────────────
 
   Future<List<dynamic>> getGrades() async {

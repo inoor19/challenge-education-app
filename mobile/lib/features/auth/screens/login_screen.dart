@@ -3,8 +3,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../core/theme/app_theme.dart';
 import '../../../core/widgets/app_widgets.dart';
-import '../../setup/screens/select_grade_screen.dart';
 import '../providers/auth_provider.dart';
+import 'forgot_password_screen.dart';
+import 'verify_email_screen.dart';
 
 enum _AuthMode { login, register }
 
@@ -52,7 +53,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> {
 
     if (success && mounted) {
       Navigator.of(context).pushReplacement(
-        MaterialPageRoute(builder: (_) => const SelectGradeScreen()),
+        MaterialPageRoute(
+          builder: (_) => screenAfterSignIn(
+            ref.read(authProvider).user,
+            // Registration already emailed the first code.
+            codeAlreadySent: _mode == _AuthMode.register,
+          ),
+        ),
       );
     }
   }
@@ -484,7 +491,30 @@ class _AuthFormCard extends StatelessWidget {
                         key: ValueKey('empty-confirm-field'),
                       ),
               ),
-              const SizedBox(height: 24),
+              if (!isRegister)
+                Align(
+                  alignment: AlignmentDirectional.centerEnd,
+                  child: TextButton(
+                    onPressed: authState.isLoading
+                        ? null
+                        : () async {
+                            final email =
+                                await Navigator.of(context).push<String>(
+                              MaterialPageRoute(
+                                builder: (_) => ForgotPasswordScreen(
+                                  initialEmail: emailController.text,
+                                ),
+                              ),
+                            );
+                            if (email != null && email.isNotEmpty) {
+                              emailController.text = email;
+                              passwordController.clear();
+                            }
+                          },
+                    child: const Text('نسيت كلمة المرور؟'),
+                  ),
+                ),
+              SizedBox(height: isRegister ? 24 : 8),
               SizedBox(
                 height: 56,
                 child: ElevatedButton.icon(
