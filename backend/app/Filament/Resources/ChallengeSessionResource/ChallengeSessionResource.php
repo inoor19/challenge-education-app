@@ -37,6 +37,7 @@ class ChallengeSessionResource extends Resource
                 ->required(),
             Forms\Components\TextInput::make('timer_seconds')->label('المؤقت بالثواني')->numeric()->required(),
             Forms\Components\Toggle::make('timer_enabled')->label('المؤقت مفعل'),
+            Forms\Components\Toggle::make('dice_enabled')->label('النرد مفعل'),
             Forms\Components\DateTimePicker::make('started_at')->label('بدأت في'),
             Forms\Components\DateTimePicker::make('ended_at')->label('انتهت في'),
         ])->columns(2);

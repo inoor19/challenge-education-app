@@ -89,6 +89,13 @@ class ChallengeArenaState {
   bool get allQuestionsUsed =>
       totalQuestions > 0 && usedQuestions >= totalQuestions;
 
+  /// Whether this competition uses the dice. Off means fixed points.
+  bool get diceEnabled => session?.diceEnabled ?? true;
+
+  /// Dice value used for scoring. Without the dice every question counts
+  /// as a roll of 1 (easy = 1 point, hard = 2 points).
+  int? get effectiveDiceValue => diceEnabled ? currentDiceValue : 1;
+
   ChallengeGroup? get currentGroup {
     final sortedGroups = groups;
     if (sortedGroups.isEmpty) return null;
@@ -138,6 +145,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
     required List<String> groupNames,
     required int timerSeconds,
     required bool timerEnabled,
+    bool diceEnabled = true,
   }) async {
     state = state.copyWith(isLoading: true);
 
@@ -151,6 +159,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
       'question_ids': setup.selectedQuestions.map((q) => q.id).toList(),
       'timer_seconds': timerSeconds,
       'timer_enabled': timerEnabled,
+      'dice_enabled': diceEnabled,
     });
 
     final challengeSession = ChallengeSession.fromJson(session);
@@ -174,12 +183,14 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
     required int challengeId,
     required int timerSeconds,
     required bool timerEnabled,
+    bool? diceEnabled,
     required List<Map<String, dynamic>> groups,
   }) async {
     final updated = ChallengeSession.fromJson(
       await _api.updateChallenge(challengeId, {
         'timer_seconds': timerSeconds,
         'timer_enabled': timerEnabled,
+        if (diceEnabled != null) 'dice_enabled': diceEnabled,
         'groups': groups,
       }),
     );
@@ -302,7 +313,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
     if (q == null ||
         s == null ||
         answeringGroupId == null ||
-        state.currentDiceValue == null) {
+        state.effectiveDiceValue == null) {
       return;
     }
 
@@ -310,7 +321,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
       s.id,
       q.id,
       answeringGroupId,
-      state.currentDiceValue!,
+      state.effectiveDiceValue!,
     );
 
     // Update groups locally
@@ -324,7 +335,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
           isUsed: true,
           answerStatus: 'correct',
           awardedPoints: result['points_awarded'] as int?,
-          lastDiceValue: state.currentDiceValue,
+          lastDiceValue: state.effectiveDiceValue,
           selectedGroupId: answeringGroupId,
         );
       }
@@ -355,11 +366,16 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
     if (q == null ||
         s == null ||
         answeringGroupId == null ||
-        state.currentDiceValue == null) {
+        state.effectiveDiceValue == null) {
       return;
     }
 
-    await _api.markWrong(s.id, q.id, answeringGroupId, state.currentDiceValue!);
+    await _api.markWrong(
+      s.id,
+      q.id,
+      answeringGroupId,
+      state.effectiveDiceValue!,
+    );
 
     final updatedQuestions = state.questions.map((cq) {
       if (cq.id == q.id) {
@@ -367,7 +383,7 @@ class ChallengeNotifier extends StateNotifier<ChallengeArenaState> {
           isUsed: true,
           answerStatus: 'wrong',
           awardedPoints: 0,
-          lastDiceValue: state.currentDiceValue,
+          lastDiceValue: state.effectiveDiceValue,
           selectedGroupId: answeringGroupId,
         );
       }

@@ -308,7 +308,9 @@ class TeacherContentController extends Controller
             ->when(isset($data['lesson_id']), fn ($query) => $query->where('lesson_id', $data['lesson_id']))
             ->with('lesson.chapter')
             ->orderBy('lesson_id')
+            ->orderByRaw('sort_order IS NULL')
             ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         return QuestionResource::collection($questions)->response();

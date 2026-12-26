@@ -609,6 +609,17 @@ class _QuestionsSection extends StatelessWidget {
               ? Icons.local_fire_department_rounded
               : Icons.lightbulb_rounded,
           itemKeyPrefix: 'setup-question-card',
+          itemTags: (question) => [
+            _CardTag(
+              label: question.levelLabel,
+              color: question.isHard ? AppTheme.danger : AppTheme.success,
+            ),
+            _CardTag(label: question.typeLabel, color: AppTheme.secondary),
+          ],
+          onItemDetails: (question) => _QuestionDetailsSheet.show(
+            context,
+            question,
+          ),
           emptyMessage: 'لا توجد أسئلة لهذه الدروس.',
           selectedCountLabel: (count) => '$count سؤال محدد',
           extraGridChildren: [
@@ -1006,6 +1017,8 @@ class _MultiSelectionSection<T> extends StatelessWidget {
   final String Function(int count) selectedCountLabel;
   final List<Widget> extraGridChildren;
   final ValueChanged<List<T>> onChanged;
+  final List<_CardTag> Function(T item)? itemTags;
+  final void Function(T item)? onItemDetails;
 
   const _MultiSelectionSection({
     required this.title,
@@ -1020,6 +1033,8 @@ class _MultiSelectionSection<T> extends StatelessWidget {
     required this.selectedCountLabel,
     this.extraGridChildren = const [],
     required this.onChanged,
+    this.itemTags,
+    this.onItemDetails,
   });
 
   @override
@@ -1061,6 +1076,10 @@ class _MultiSelectionSection<T> extends StatelessWidget {
                     icon: itemIcon(items[index]),
                     color: sectionColor,
                     isSelected: selectedIds.contains(idOf(items[index])),
+                    tags: itemTags?.call(items[index]) ?? const [],
+                    onDetails: onItemDetails == null
+                        ? null
+                        : () => onItemDetails!(items[index]),
                     onTap: () {
                       final next = <T>[...selectedItems];
                       final item = items[index];
@@ -1189,6 +1208,8 @@ class _SelectionCard extends StatelessWidget {
   final Color color;
   final bool isSelected;
   final VoidCallback onTap;
+  final List<_CardTag> tags;
+  final VoidCallback? onDetails;
 
   const _SelectionCard({
     super.key,
@@ -1197,6 +1218,8 @@ class _SelectionCard extends StatelessWidget {
     required this.color,
     required this.isSelected,
     required this.onTap,
+    this.tags = const [],
+    this.onDetails,
   });
 
   @override
@@ -1228,21 +1251,240 @@ class _SelectionCard extends StatelessWidget {
               ),
               const SizedBox(width: 10),
               Expanded(
-                child: Text(
-                  label,
-                  maxLines: 3,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontFamily: 'Tajawal',
-                    color: isSelected ? color : AppTheme.textDark,
-                    fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
-                    height: 1.25,
-                  ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      label,
+                      maxLines: 3,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        fontFamily: 'Tajawal',
+                        color: isSelected ? color : AppTheme.textDark,
+                        fontWeight:
+                            isSelected ? FontWeight.w900 : FontWeight.w700,
+                        height: 1.25,
+                      ),
+                    ),
+                    if (tags.isNotEmpty) ...[
+                      const SizedBox(height: 6),
+                      Wrap(spacing: 6, runSpacing: 4, children: tags),
+                    ],
+                  ],
                 ),
               ),
+              if (onDetails != null)
+                IconButton(
+                  onPressed: onDetails,
+                  tooltip: 'عرض تفاصيل السؤال',
+                  icon: const Icon(Icons.info_outline_rounded),
+                  color: AppTheme.textMuted,
+                ),
             ],
           ),
         ),
+      ),
+    );
+  }
+}
+
+class _CardTag extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const _CardTag({required this.label, required this.color});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.12),
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: TextStyle(
+          fontFamily: 'Tajawal',
+          color: color,
+          fontSize: 12,
+          fontWeight: FontWeight.w800,
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionDetailsSheet extends StatelessWidget {
+  final Question question;
+
+  const _QuestionDetailsSheet({required this.question});
+
+  static Future<void> show(BuildContext context, Question question) {
+    return showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      constraints: const BoxConstraints(maxWidth: 720),
+      builder: (_) => _QuestionDetailsSheet(question: question),
+    );
+  }
+
+  bool _isCorrect(String option) =>
+      option.trim().toLowerCase() ==
+      question.correctAnswer.trim().toLowerCase();
+
+  @override
+  Widget build(BuildContext context) {
+    final options = question.questionType == 'true_false'
+        ? const ['صح', 'خطأ']
+        : question.options;
+    final explanation = question.explanation?.trim() ?? '';
+
+    return SafeArea(
+      child: ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.85,
+        ),
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 6,
+                children: [
+                  _CardTag(
+                    label: 'المستوى: ${question.levelLabel}',
+                    color: question.isHard ? AppTheme.danger : AppTheme.success,
+                  ),
+                  _CardTag(
+                    label: 'النوع: ${question.typeLabel}',
+                    color: AppTheme.secondary,
+                  ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              Text(
+                question.questionText,
+                style: const TextStyle(
+                  fontFamily: 'Tajawal',
+                  fontSize: 18,
+                  fontWeight: FontWeight.w900,
+                  color: AppTheme.textDark,
+                  height: 1.5,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (options.isNotEmpty) ...[
+                const Text(
+                  'الخيارات',
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                for (final option in options)
+                  _QuestionOptionRow(
+                    text: option,
+                    isCorrect: _isCorrect(option),
+                  ),
+              ] else if (question.correctAnswer.trim().isNotEmpty) ...[
+                const Text(
+                  'الإجابة النموذجية',
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                _QuestionOptionRow(
+                  text: question.correctAnswer,
+                  isCorrect: true,
+                ),
+              ],
+              if (explanation.isNotEmpty) ...[
+                const SizedBox(height: 16),
+                const Text(
+                  'الشرح أو الملاحظة',
+                  style: TextStyle(
+                    fontFamily: 'Tajawal',
+                    fontWeight: FontWeight.w800,
+                    color: AppTheme.textMuted,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  explanation,
+                  style: const TextStyle(
+                    fontFamily: 'Tajawal',
+                    color: AppTheme.textDark,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _QuestionOptionRow extends StatelessWidget {
+  final String text;
+  final bool isCorrect;
+
+  const _QuestionOptionRow({required this.text, required this.isCorrect});
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isCorrect ? AppTheme.success : AppTheme.border;
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: isCorrect
+            ? AppTheme.success.withValues(alpha: 0.10)
+            : AppTheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: color, width: isCorrect ? 2 : 1),
+      ),
+      child: Row(
+        children: [
+          Icon(
+            isCorrect
+                ? Icons.check_circle_rounded
+                : Icons.radio_button_unchecked_rounded,
+            color: isCorrect ? AppTheme.success : AppTheme.textMuted,
+          ),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              text,
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                color: AppTheme.textDark,
+                fontWeight: isCorrect ? FontWeight.w900 : FontWeight.w600,
+              ),
+            ),
+          ),
+          if (isCorrect)
+            const Text(
+              'الإجابة الصحيحة',
+              style: TextStyle(
+                fontFamily: 'Tajawal',
+                color: AppTheme.success,
+                fontSize: 12,
+                fontWeight: FontWeight.w800,
+              ),
+            ),
+        ],
       ),
     );
   }

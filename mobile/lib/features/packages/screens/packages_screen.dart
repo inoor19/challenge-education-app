@@ -129,6 +129,7 @@ class _PackageSubjectTabs extends StatefulWidget {
 
 class _PackageSubjectTabsState extends State<_PackageSubjectTabs> {
   final Map<String, String> _selectedSubjectKeysByGrade = {};
+  String? _selectedGradeKey;
 
   @override
   Widget build(BuildContext context) {
@@ -137,65 +138,36 @@ class _PackageSubjectTabsState extends State<_PackageSubjectTabs> {
       return const _EmptyPackages();
     }
 
-    final initialIndex = _initialGradeIndex(
-      groups,
-      subjectId: widget.initialSubjectId,
-      subjectName: widget.initialSubjectName,
+    final selectedGrade = groups.firstWhere(
+      (group) => group.key == _selectedGradeKey,
+      orElse: () => groups[_initialGradeIndex(
+        groups,
+        subjectId: widget.initialSubjectId,
+        subjectName: widget.initialSubjectName,
+      )],
     );
 
-    return DefaultTabController(
-      length: groups.length,
-      initialIndex: initialIndex,
-      child: Column(
-        children: [
-          const AppPageHeader(
-            icon: Icons.inventory_2_rounded,
-            title: 'شراء حزم الأسئلة',
-            subtitle:
-                'استعرض تفاصيل الحزمة قبل الشراء وافتح محتوى جديداً للتحديات.',
+    return Column(
+      children: [
+        _GradeSelectorBar(
+          groups: groups,
+          selectedKey: selectedGrade.key,
+          onSelected: (key) => setState(() => _selectedGradeKey = key),
+        ),
+        Expanded(
+          child: _GradePackagesList(
+            key: ValueKey('package-grade-${selectedGrade.key}'),
+            group: selectedGrade,
+            selectedSubjectKey: _selectedSubjectKey(selectedGrade),
+            onSubjectSelected: (subjectKey) {
+              setState(() {
+                _selectedSubjectKeysByGrade[selectedGrade.key] = subjectKey;
+              });
+            },
+            onDetails: widget.onDetails,
           ),
-          const SizedBox(height: 8),
-          Material(
-            color: AppTheme.surface,
-            child: TabBar(
-              isScrollable: true,
-              tabAlignment: TabAlignment.start,
-              labelColor: AppTheme.primary,
-              unselectedLabelColor: AppTheme.textMuted,
-              indicatorColor: AppTheme.primary,
-              labelStyle: const TextStyle(
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w900,
-              ),
-              unselectedLabelStyle: const TextStyle(
-                fontFamily: 'Tajawal',
-                fontWeight: FontWeight.w700,
-              ),
-              tabs: [
-                for (final group in groups)
-                  Tab(text: '${group.label} (${group.subjects.length} مادة)'),
-              ],
-            ),
-          ),
-          Expanded(
-            child: TabBarView(
-              children: [
-                for (final group in groups)
-                  _GradePackagesList(
-                    group: group,
-                    selectedSubjectKey: _selectedSubjectKey(group),
-                    onSubjectSelected: (subjectKey) {
-                      setState(() {
-                        _selectedSubjectKeysByGrade[group.key] = subjectKey;
-                      });
-                    },
-                    onDetails: widget.onDetails,
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 
@@ -217,6 +189,135 @@ class _PackageSubjectTabsState extends State<_PackageSubjectTabs> {
   }
 }
 
+/// Numbered, colour-coded grade buttons (1, 2, 3 …) across the top.
+class _GradeSelectorBar extends StatelessWidget {
+  final List<_PackageGradeGroup> groups;
+  final String selectedKey;
+  final ValueChanged<String> onSelected;
+
+  const _GradeSelectorBar({
+    required this.groups,
+    required this.selectedKey,
+    required this.onSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      decoration: const BoxDecoration(
+        color: AppTheme.surface,
+        border: Border(bottom: BorderSide(color: AppTheme.border)),
+      ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        child: Row(
+          children: [
+            for (var index = 0; index < groups.length; index++)
+              Padding(
+                padding: const EdgeInsetsDirectional.only(end: 8),
+                child: _GradeButton(
+                  key: ValueKey('package-grade-button-${groups[index].key}'),
+                  number: _gradeNumber(groups[index], index),
+                  label: groups[index].label,
+                  color: _gradeColors[index % _gradeColors.length],
+                  isSelected: groups[index].key == selectedKey,
+                  onTap: () => onSelected(groups[index].key),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+const _gradeColors = [
+  Color(0xFF3B7DD8),
+  Color(0xFF3FA36B),
+  Color(0xFFE2B33C),
+  Color(0xFFE8833A),
+  Color(0xFF7E57C2),
+  Color(0xFFD84D7A),
+  Color(0xFF2BA6A0),
+  Color(0xFF8D6E63),
+];
+
+class _GradeButton extends StatelessWidget {
+  final int number;
+  final String label;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _GradeButton({
+    super.key,
+    required this.number,
+    required this.label,
+    required this.color,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? color.withValues(alpha: 0.12) : Colors.transparent,
+      borderRadius: BorderRadius.circular(12),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(12),
+        child: Container(
+          constraints: const BoxConstraints(minWidth: 84),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(
+              color: isSelected ? color : Colors.transparent,
+              width: 2,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                alignment: Alignment.center,
+                decoration: BoxDecoration(
+                  color: color,
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                child: Text(
+                  '$number',
+                  style: const TextStyle(
+                    fontFamily: 'Tajawal',
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(height: 6),
+              Text(
+                label,
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  color: AppTheme.textDark,
+                  fontSize: 13,
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _GradePackagesList extends StatelessWidget {
   final _PackageGradeGroup group;
   final String? selectedSubjectKey;
@@ -224,6 +325,7 @@ class _GradePackagesList extends StatelessWidget {
   final ValueChanged<QuestionPackage> onDetails;
 
   const _GradePackagesList({
+    super.key,
     required this.group,
     required this.selectedSubjectKey,
     required this.onSubjectSelected,
@@ -241,36 +343,52 @@ class _GradePackagesList extends StatelessWidget {
       orElse: () => group.subjects.first,
     );
 
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        _SubjectChoiceBar(
-          subjects: group.subjects,
-          selectedSubjectKey: selectedSubject.key,
-          onSelected: onSubjectSelected,
+    return Center(
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 980),
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
+            Text(
+              'اختر المادة لـ${group.label}',
+              style: const TextStyle(
+                fontFamily: 'Tajawal',
+                color: AppTheme.textDark,
+                fontSize: 17,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            const SizedBox(height: 10),
+            _SubjectIconGrid(
+              subjects: group.subjects,
+              selectedSubjectKey: selectedSubject.key,
+              onSelected: onSubjectSelected,
+            ),
+            const SizedBox(height: 18),
+            for (var index = 0;
+                index < selectedSubject.packages.length;
+                index++) ...[
+              if (index > 0) const SizedBox(height: 14),
+              _PackageCard(
+                package: selectedSubject.packages[index],
+                index: index,
+                onDetails: () => onDetails(selectedSubject.packages[index]),
+              ),
+            ],
+          ],
         ),
-        const SizedBox(height: 14),
-        for (var index = 0;
-            index < selectedSubject.packages.length;
-            index++) ...[
-          if (index > 0) const SizedBox(height: 12),
-          _PackageCard(
-            package: selectedSubject.packages[index],
-            index: index,
-            onDetails: () => onDetails(selectedSubject.packages[index]),
-          ),
-        ],
-      ],
+      ),
     );
   }
 }
 
-class _SubjectChoiceBar extends StatelessWidget {
+/// Subjects as large icon tiles, like the owners' mockup.
+class _SubjectIconGrid extends StatelessWidget {
   final List<_PackageSubjectGroup> subjects;
   final String selectedSubjectKey;
   final ValueChanged<String> onSelected;
 
-  const _SubjectChoiceBar({
+  const _SubjectIconGrid({
     required this.subjects,
     required this.selectedSubjectKey,
     required this.onSelected,
@@ -278,55 +396,105 @@ class _SubjectChoiceBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: AppTheme.surface,
-      borderRadius: BorderRadius.circular(8),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.all(12),
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(8),
-          border: Border.all(color: AppTheme.border),
-        ),
-        child: Wrap(
-          spacing: 8,
-          runSpacing: 8,
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final columns = constraints.maxWidth > 760
+            ? 4
+            : constraints.maxWidth > 480
+                ? 3
+                : 2;
+        const spacing = 10.0;
+        final width =
+            (constraints.maxWidth - (columns - 1) * spacing) / columns;
+
+        return Wrap(
+          spacing: spacing,
+          runSpacing: spacing,
           children: [
-            for (final subject in subjects)
-              ChoiceChip(
-                key: ValueKey('package-subject-${subject.key}'),
-                selected: selectedSubjectKey == subject.key,
-                onSelected: (_) => onSelected(subject.key),
-                avatar: Icon(
-                  selectedSubjectKey == subject.key
-                      ? Icons.check_circle_rounded
-                      : Icons.menu_book_rounded,
-                  size: 18,
-                  color: selectedSubjectKey == subject.key
-                      ? Colors.white
-                      : AppTheme.primary,
-                ),
-                label:
-                    Text('${subject.subjectName} (${subject.packages.length})'),
-                labelStyle: TextStyle(
-                  fontFamily: 'Tajawal',
-                  color: selectedSubjectKey == subject.key
-                      ? Colors.white
-                      : AppTheme.textDark,
-                  fontWeight: FontWeight.w900,
-                ),
-                selectedColor: AppTheme.primary,
-                backgroundColor: AppTheme.surface,
-                side: BorderSide(
-                  color: selectedSubjectKey == subject.key
-                      ? AppTheme.primary
-                      : AppTheme.border,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+            for (var index = 0; index < subjects.length; index++)
+              SizedBox(
+                width: width,
+                child: _SubjectTile(
+                  key: ValueKey('package-subject-${subjects[index].key}'),
+                  subject: subjects[index],
+                  color: AppTheme.iconAccent(index + 2),
+                  isSelected: subjects[index].key == selectedSubjectKey,
+                  onTap: () => onSelected(subjects[index].key),
                 ),
               ),
           ],
+        );
+      },
+    );
+  }
+}
+
+class _SubjectTile extends StatelessWidget {
+  final _PackageSubjectGroup subject;
+  final Color color;
+  final bool isSelected;
+  final VoidCallback onTap;
+
+  const _SubjectTile({
+    super.key,
+    required this.subject,
+    required this.color,
+    required this.isSelected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: isSelected ? color.withValues(alpha: 0.14) : AppTheme.surface,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(
+              color: isSelected ? color : AppTheme.border,
+              width: isSelected ? 2 : 1,
+            ),
+          ),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              AppIconBadge(
+                icon: _subjectIcon(subject.subjectName),
+                color: color,
+                size: 52,
+                iconSize: 30,
+                filled: isSelected,
+              ),
+              const SizedBox(height: 8),
+              Text(
+                subject.subjectName,
+                textAlign: TextAlign.center,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: 'Tajawal',
+                  color: AppTheme.textDark,
+                  fontWeight: isSelected ? FontWeight.w900 : FontWeight.w800,
+                  height: 1.25,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                '${subject.packages.length} حزمة',
+                style: const TextStyle(
+                  fontFamily: 'Tajawal',
+                  color: AppTheme.textMuted,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -344,7 +512,7 @@ class _LoadingPackages extends StatelessWidget {
   }
 }
 
-class _PackageCard extends StatelessWidget {
+class _PackageCard extends ConsumerWidget {
   final QuestionPackage package;
   final int index;
   final VoidCallback onDetails;
@@ -356,23 +524,25 @@ class _PackageCard extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
+    final state = ref.watch(packageProvider);
+    final store = ref.read(iapServiceProvider).store;
+    final storePrice = state.storePriceFor(package, store);
     final owned = package.isOwned || package.isFree;
-    final subtitle = _packageSummary(package);
     final color = owned ? AppTheme.success : AppTheme.iconAccent(index + 3);
+    final subjectName = package.subject?.name ?? package.title;
 
     return Material(
       color: AppTheme.surface,
-      borderRadius: BorderRadius.circular(8),
+      borderRadius: BorderRadius.circular(14),
       child: InkWell(
         onTap: onDetails,
-        borderRadius: BorderRadius.circular(8),
+        borderRadius: BorderRadius.circular(14),
         child: Container(
           padding: const EdgeInsets.all(16),
           decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.06),
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: color.withValues(alpha: 0.18)),
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: color.withValues(alpha: 0.24)),
             boxShadow: [
               BoxShadow(
                 color: color.withValues(alpha: 0.10),
@@ -382,17 +552,11 @@ class _PackageCard extends StatelessWidget {
             ],
           ),
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
               Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppIconBadge(
-                    icon: owned
-                        ? Icons.verified_rounded
-                        : Icons.shopping_bag_rounded,
-                    color: color,
-                  ),
-                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -404,23 +568,25 @@ class _PackageCard extends StatelessWidget {
                           style: const TextStyle(
                             fontFamily: 'Tajawal',
                             color: AppTheme.textDark,
-                            fontSize: 17,
+                            fontSize: 18,
                             fontWeight: FontWeight.w900,
                             height: 1.3,
                           ),
                         ),
-                        const SizedBox(height: 5),
-                        Text(
-                          subtitle,
-                          maxLines: 2,
-                          overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            fontFamily: 'Tajawal',
-                            color: AppTheme.textMuted,
-                            fontWeight: FontWeight.w600,
-                            height: 1.35,
+                        if (package.description?.isNotEmpty == true) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            package.description!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: const TextStyle(
+                              fontFamily: 'Tajawal',
+                              color: AppTheme.textMuted,
+                              fontWeight: FontWeight.w600,
+                              height: 1.4,
+                            ),
                           ),
-                        ),
+                        ],
                       ],
                     ),
                   ),
@@ -428,36 +594,116 @@ class _PackageCard extends StatelessWidget {
                   _StatusBadge(package: package),
                 ],
               ),
-              if (package.description?.isNotEmpty == true) ...[
-                const SizedBox(height: 12),
-                Text(
-                  package.description!,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontFamily: 'Tajawal',
-                    color: AppTheme.textDark,
-                    height: 1.5,
-                  ),
+              const SizedBox(height: 14),
+              // Banner: big subject icon + name, like the mockup's artwork.
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.08),
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
+                child: Row(
+                  children: [
+                    AppIconBadge(
+                      icon: _subjectIcon(subjectName),
+                      color: color,
+                      size: 64,
+                      iconSize: 36,
+                      filled: true,
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(
+                        subjectName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontFamily: 'Tajawal',
+                          color: AppTheme.textDark,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                    ),
+                    if (package.isFree)
+                      const StatusBadge(
+                        label: 'مجاني للتجربة',
+                        color: AppTheme.success,
+                        icon: Icons.card_giftcard_rounded,
+                      ),
+                  ],
+                ),
+              ),
               const SizedBox(height: 14),
               Wrap(
-                spacing: 10,
+                spacing: 8,
                 runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
                   _InfoPill(
                     icon: Icons.quiz_rounded,
                     label: '${package.questionsCount} سؤال',
                     color: color,
                   ),
-                  TextButton.icon(
+                  if (package.lessons.isNotEmpty)
+                    _InfoPill(
+                      icon: Icons.article_rounded,
+                      label: '${package.lessons.length} درس',
+                      color: color,
+                    ),
+                  if (package.chapters.isNotEmpty)
+                    _InfoPill(
+                      icon: Icons.view_module_rounded,
+                      label: '${package.chapters.length} فصل',
+                      color: color,
+                    ),
+                ],
+              ),
+              const SizedBox(height: 14),
+              LayoutBuilder(
+                builder: (context, constraints) {
+                  final buyButton = owned
+                      ? OutlinedButton.icon(
+                          onPressed: null,
+                          icon: const Icon(Icons.check_circle_rounded),
+                          label: Text(package.isFree
+                              ? 'متاحة مجاناً'
+                              : 'متاحة في حسابك'),
+                        )
+                      : ElevatedButton.icon(
+                          onPressed: state.isPurchasing
+                              ? null
+                              : () => ref
+                                  .read(packageProvider.notifier)
+                                  .buy(package),
+                          icon: const Icon(Icons.add_shopping_cart_rounded),
+                          label: Text(
+                            'شراء الحزمة ${_priceLabel(package, storePrice: storePrice)}',
+                          ),
+                        );
+                  final detailsButton = OutlinedButton.icon(
                     onPressed: onDetails,
                     icon: const Icon(Icons.visibility_rounded, size: 18),
                     label: const Text('استعراض التفاصيل'),
-                  ),
-                ],
+                  );
+
+                  if (constraints.maxWidth < 420) {
+                    return Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        buyButton,
+                        const SizedBox(height: 8),
+                        detailsButton,
+                      ],
+                    );
+                  }
+                  return Row(
+                    children: [
+                      Expanded(child: buyButton),
+                      const SizedBox(width: 10),
+                      Expanded(child: detailsButton),
+                    ],
+                  );
+                },
               ),
             ],
           ),
@@ -1057,14 +1303,60 @@ String _subjectKey(QuestionPackage package) {
   return 'subject:unknown';
 }
 
-String _packageSummary(QuestionPackage package) {
-  return [
-    if (package.grade != null) package.grade!.name,
-    if (package.subject != null) package.subject!.name,
-    if (package.chapters.length == 1) package.chapters.first.name,
-    if (package.chapters.length > 1) '${package.chapters.length} فصول',
-    if (package.lessons.length > 1) '${package.lessons.length} دروس',
-  ].join(' · ');
+const _arabicOrdinals = {
+  'الأول': 1,
+  'الاول': 1,
+  'الثاني': 2,
+  'الثالث': 3,
+  'الرابع': 4,
+  'الخامس': 5,
+  'السادس': 6,
+  'السابع': 7,
+  'الثامن': 8,
+  'التاسع': 9,
+  'العاشر': 10,
+  'الحادي عشر': 11,
+  'الثاني عشر': 12,
+};
+
+/// The number shown on a grade button: read from the grade's name
+/// ("الصف الثالث" → 3) so it matches the real grade even when the teacher
+/// only has packages for some grades; falls back to the list position.
+int _gradeNumber(_PackageGradeGroup group, int index) {
+  final name = group.gradeName;
+  final digits = RegExp(r'\d+').firstMatch(name);
+  if (digits != null) return int.parse(digits.group(0)!);
+
+  // Check two-word ordinals (الحادي عشر) before single words (الحادي/الثاني).
+  final ordinals = _arabicOrdinals.entries.toList()
+    ..sort((a, b) => b.key.length.compareTo(a.key.length));
+  for (final entry in ordinals) {
+    if (name.contains(entry.key)) return entry.value;
+  }
+  return index + 1;
+}
+
+IconData _subjectIcon(String subjectName) {
+  final name = subjectName.trim();
+  bool has(List<String> words) => words.any(name.contains);
+
+  if (has(['علوم', 'فيزياء', 'كيمياء', 'أحياء'])) return Icons.science_rounded;
+  if (has(['رياضيات', 'حساب'])) return Icons.calculate_rounded;
+  if (has(['لغتي', 'عربي', 'لغة عربية', 'قراءة'])) {
+    return Icons.auto_stories_rounded;
+  }
+  if (has(['إنجليزي', 'انجليزي', 'English'])) return Icons.translate_rounded;
+  if (has(['إسلامية', 'اسلامية', 'قرآن', 'توحيد', 'فقه', 'حديث', 'تجويد'])) {
+    return Icons.mosque_rounded;
+  }
+  if (has(['اجتماعية', 'اجتماعيات', 'وطنية', 'تاريخ', 'جغرافيا'])) {
+    return Icons.public_rounded;
+  }
+  if (has(['حياتية', 'أسرية', 'اسرية'])) return Icons.family_restroom_rounded;
+  if (has(['فنية', 'فن', 'رسم'])) return Icons.palette_rounded;
+  if (has(['رقمية', 'حاسب', 'تقنية', 'حاسوب'])) return Icons.computer_rounded;
+  if (has(['بدنية', 'رياضة'])) return Icons.sports_soccer_rounded;
+  return Icons.menu_book_rounded;
 }
 
 String _chapterNames(QuestionPackage package) {

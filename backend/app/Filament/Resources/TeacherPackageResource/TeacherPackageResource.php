@@ -28,9 +28,21 @@ class TeacherPackageResource extends Resource
     {
         return $form->schema([
             Forms\Components\Select::make('user_id')
-                ->label('المعلم')
-                ->options(User::where('role', 'teacher')->pluck('name', 'id'))
+                ->label('المعلم (البريد الإلكتروني)')
+                ->helperText('ابحث بالبريد الإلكتروني للمعلم، لأن الأسماء قد تتكرر.')
                 ->searchable()
+                ->getSearchResultsUsing(fn (string $search): array => User::where('role', 'teacher')
+                    ->where(fn ($query) => $query
+                        ->where('email', 'like', "%{$search}%")
+                        ->orWhere('name', 'like', "%{$search}%"))
+                    ->orderBy('email')
+                    ->limit(50)
+                    ->get()
+                    ->mapWithKeys(fn (User $user) => [$user->id => static::teacherLabel($user)])
+                    ->all())
+                ->getOptionLabelUsing(fn ($value): ?string => ($user = User::find($value))
+                    ? static::teacherLabel($user)
+                    : null)
                 ->required(),
             Forms\Components\Select::make('question_package_id')
                 ->label('الحزمة')
@@ -48,6 +60,7 @@ class TeacherPackageResource extends Resource
     {
         return $table
             ->columns([
+                Tables\Columns\TextColumn::make('user.email')->label('البريد الإلكتروني')->searchable()->sortable()->copyable(),
                 Tables\Columns\TextColumn::make('user.name')->label('المعلم')->searchable()->sortable(),
                 Tables\Columns\TextColumn::make('questionPackage.title')->label('الحزمة')->searchable(),
                 Tables\Columns\TextColumn::make('purchased_at')->label('وقت التفعيل')->dateTime('Y-m-d H:i')->sortable(),
@@ -56,6 +69,11 @@ class TeacherPackageResource extends Resource
                 Tables\Actions\EditAction::make()->label('تعديل'),
                 Tables\Actions\DeleteAction::make()->label('إلغاء التفعيل'),
             ]);
+    }
+
+    private static function teacherLabel(User $user): string
+    {
+        return "{$user->email} — {$user->name}";
     }
 
     public static function getPages(): array

@@ -19,6 +19,7 @@ class _SetupGroupsScreenState extends ConsumerState<SetupGroupsScreen> {
   bool _isCreating = false;
   int _timerSeconds = 60;
   bool _timerEnabled = true;
+  bool _diceEnabled = true;
 
   @override
   void initState() {
@@ -99,6 +100,7 @@ class _SetupGroupsScreenState extends ConsumerState<SetupGroupsScreen> {
             groupNames: groupNames,
             timerSeconds: _timerSeconds,
             timerEnabled: _timerEnabled,
+            diceEnabled: _diceEnabled,
           );
 
       if (mounted) {
@@ -149,6 +151,11 @@ class _SetupGroupsScreenState extends ConsumerState<SetupGroupsScreen> {
                       setState(() => _timerSeconds = v),
                   onTimerEnabledChanged: (v) =>
                       setState(() => _timerEnabled = v),
+                ),
+                const SizedBox(height: 12),
+                _DiceSettingsCard(
+                  diceEnabled: _diceEnabled,
+                  onChanged: (v) => setState(() => _diceEnabled = v),
                 ),
                 const SizedBox(height: 16),
                 Row(
@@ -246,6 +253,74 @@ class _SetupGroupsScreenState extends ConsumerState<SetupGroupsScreen> {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _DiceSettingsCard extends StatelessWidget {
+  final bool diceEnabled;
+  final ValueChanged<bool> onChanged;
+
+  const _DiceSettingsCard({
+    required this.diceEnabled,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      color: AppTheme.accent.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(8),
+        side: BorderSide(color: AppTheme.accent.withValues(alpha: 0.18)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const AppIconBadge(
+                  icon: Icons.casino_rounded,
+                  color: AppTheme.accent,
+                  size: 42,
+                  iconSize: 23,
+                ),
+                const SizedBox(width: 10),
+                const Expanded(
+                  child: Text(
+                    'تفعيل النرد',
+                    style: TextStyle(
+                      fontFamily: 'Tajawal',
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppTheme.textDark,
+                    ),
+                  ),
+                ),
+                Switch(
+                  key: const ValueKey('setup-dice-enabled-switch'),
+                  value: diceEnabled,
+                  onChanged: onChanged,
+                  activeColor: AppTheme.accent,
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            Text(
+              diceEnabled
+                  ? 'يرمي المعلم النرد قبل كل سؤال لتحديد النقاط.'
+                  : 'بدون نرد: السؤال السهل بنقطة واحدة والصعب بنقطتين.',
+              style: const TextStyle(
+                fontFamily: 'Tajawal',
+                color: AppTheme.textMuted,
+                height: 1.4,
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }

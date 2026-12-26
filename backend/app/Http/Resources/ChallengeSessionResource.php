@@ -20,6 +20,7 @@ class ChallengeSessionResource extends JsonResource
             'lessons' => LessonResource::collection($this->whenLoaded('lessons')),
             'timer_seconds' => $this->timer_seconds,
             'timer_enabled' => $this->timer_enabled,
+            'dice_enabled' => $this->dice_enabled ?? true,
             'status' => $this->status,
             'current_turn_group_id' => $this->current_turn_group_id,
             'started_at' => $this->started_at?->toISOString(),

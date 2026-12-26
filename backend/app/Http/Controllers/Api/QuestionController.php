@@ -24,7 +24,9 @@ class QuestionController extends Controller
             ->forLessons($request->lesson_ids)
             ->whereIn('id', $this->entitlements->accessibleQuestionIds($request->user()))
             ->orderBy('lesson_id')
+            ->orderByRaw('sort_order IS NULL')
             ->orderBy('sort_order')
+            ->orderBy('id')
             ->with('lesson.chapter')
             ->get();
 

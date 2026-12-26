@@ -33,6 +33,7 @@ class CreateChallengeRequest extends FormRequest
             'question_ids.*' => ['exists:questions,id', 'distinct'],
             'timer_seconds' => ['nullable', 'integer', 'min:10', 'max:300'],
             'timer_enabled' => ['nullable', 'boolean'],
+            'dice_enabled' => ['nullable', 'boolean'],
         ];
     }
 

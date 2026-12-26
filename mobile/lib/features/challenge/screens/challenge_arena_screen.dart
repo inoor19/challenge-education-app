@@ -534,7 +534,7 @@ class _QuestionBoard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final diceValue =
-        ref.watch(challengeProvider.select((s) => s.currentDiceValue));
+        ref.watch(challengeProvider.select((s) => s.effectiveDiceValue));
 
     return LayoutBuilder(
       builder: (context, outerConstraints) {
@@ -947,11 +947,12 @@ class _ControlStrip extends ConsumerWidget {
         spacing: 8,
         runSpacing: 8,
         children: [
-          _Dice3DButton(
-            value: arenaState.currentDiceValue,
-            isRolling: arenaState.isDiceRolling,
-            onRoll: () => ref.read(challengeProvider.notifier).rollDice(),
-          ),
+          if (arenaState.diceEnabled)
+            _Dice3DButton(
+              value: arenaState.currentDiceValue,
+              isRolling: arenaState.isDiceRolling,
+              onRoll: () => ref.read(challengeProvider.notifier).rollDice(),
+            ),
           _FilterChipButton(
             label: 'الكل',
             selected: difficultyFilter == 'all',

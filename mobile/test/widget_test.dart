@@ -453,8 +453,9 @@ void main() {
     await tester.tap(suggestionCard);
     await tester.pumpAndSettle();
 
-    expect(find.text('الأول (1 مادة)'), findsOneWidget);
-    expect(find.text('رياضيات (1)'), findsOneWidget);
+    // Grade buttons show the grade name; subject tiles show a package count.
+    expect(find.text('الأول'), findsOneWidget);
+    expect(find.text('1 حزمة'), findsOneWidget);
     expect(find.text('حزمة إضافية للرياضيات'), findsOneWidget);
   });
 
@@ -1003,24 +1004,27 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('الأول الابتدائي (2 مادة)'), findsOneWidget);
-    expect(find.text('رياضيات (1)'), findsOneWidget);
-    expect(find.text('علوم (1)'), findsOneWidget);
+    expect(find.text('الأول الابتدائي'), findsOneWidget);
+    expect(find.text('1 حزمة'), findsNWidgets(2));
+    expect(find.text('رياضيات'), findsWidgets);
+    expect(find.text('علوم'), findsWidgets);
     expect(find.text('حزمة رياضيات الصف الأول'), findsOneWidget);
     expect(find.text('حزمة علوم الصف الأول'), findsNothing);
 
-    await tester.tap(find.text('علوم (1)'));
+    await tester.tap(find.text('علوم').first);
     await tester.pumpAndSettle();
 
     expect(find.text('حزمة علوم الصف الأول'), findsOneWidget);
     expect(find.text('حزمة رياضيات الصف الأول'), findsNothing);
 
-    await tester.tap(find.text('رياضيات (1)'));
+    await tester.tap(find.text('رياضيات').first);
     await tester.pumpAndSettle();
 
     expect(find.text('حزمة رياضيات الصف الأول'), findsOneWidget);
     expect(find.text('استعراض التفاصيل'), findsOneWidget);
 
+    await tester.ensureVisible(find.text('استعراض التفاصيل'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('استعراض التفاصيل'));
     await tester.pumpAndSettle();
 
@@ -1062,9 +1066,10 @@ void main() {
 
     await tester.pumpAndSettle();
 
-    expect(find.text('الأول الابتدائي (2 مادة)'), findsOneWidget);
-    expect(find.text('رياضيات (1)'), findsOneWidget);
-    expect(find.text('علوم (1)'), findsOneWidget);
+    expect(find.text('الأول الابتدائي'), findsOneWidget);
+    expect(find.text('1 حزمة'), findsNWidgets(2));
+    expect(find.text('رياضيات'), findsWidgets);
+    expect(find.text('علوم'), findsWidgets);
     expect(find.text('حزمة علوم الصف الأول'), findsOneWidget);
     expect(find.text('حزمة رياضيات الصف الأول'), findsNothing);
   });

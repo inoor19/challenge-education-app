@@ -31,7 +31,7 @@ class Lesson extends Model
 
     public function questions(): HasMany
     {
-        return $this->hasMany(Question::class)->orderBy('sort_order');
+        return $this->hasMany(Question::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function challengeSessions(): BelongsToMany
@@ -41,7 +41,7 @@ class Lesson extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('is_active', true)->orderBy('sort_order');
+        return $query->where('is_active', true)->orderBy('sort_order')->orderBy('id');
     }
 
     public function scopeVisibleTo($query, User $user)

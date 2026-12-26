@@ -32,11 +32,11 @@ class SubjectPart extends Model
 
     public function chapters(): HasMany
     {
-        return $this->hasMany(Chapter::class)->orderBy('sort_order');
+        return $this->hasMany(Chapter::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function scopeActive($query)
     {
-        return $query->where('is_active', true)->orderBy('sort_order');
+        return $query->where('is_active', true)->orderBy('sort_order')->orderBy('id');
     }
 }

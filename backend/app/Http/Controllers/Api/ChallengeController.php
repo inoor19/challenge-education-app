@@ -64,6 +64,7 @@ class ChallengeController extends Controller
         $data = $request->validate([
             'timer_seconds' => ['nullable', 'integer', 'min:10', 'max:300'],
             'timer_enabled' => ['nullable', 'boolean'],
+            'dice_enabled' => ['nullable', 'boolean'],
             'groups' => ['sometimes', 'array', 'min:2'],
             'groups.*.id' => ['nullable', 'integer', 'exists:challenge_groups,id'],
             'groups.*.name' => ['required_with:groups', 'string', 'max:100'],

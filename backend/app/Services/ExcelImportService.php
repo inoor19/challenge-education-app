@@ -133,7 +133,7 @@ class ExcelImportService
                 'correct_answer' => trim($row['الإجابة الصحيحة']),
                 'level' => $row['مستوى السؤال'],
                 'explanation' => $row['الشرح أو الملاحظة'] ?? null,
-                'sort_order' => $row['رقم السؤال'] ?? null,
+                'sort_order' => is_numeric($row['رقم السؤال'] ?? null) ? (int) $row['رقم السؤال'] : $rowNumber,
                 'is_active' => $row['مفعل؟'],
             ]);
 

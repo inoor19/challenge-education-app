@@ -27,6 +27,7 @@ class ChallengeService
                 'subject_part_id' => $data['subject_part_id'],
                 'timer_seconds' => $data['timer_seconds'] ?? 60,
                 'timer_enabled' => $data['timer_enabled'] ?? true,
+                'dice_enabled' => $data['dice_enabled'] ?? true,
                 'status' => 'active',
                 'started_at' => now(),
             ]);
@@ -88,6 +89,7 @@ class ChallengeService
             $session->update([
                 'timer_seconds' => $data['timer_seconds'] ?? $session->timer_seconds,
                 'timer_enabled' => $data['timer_enabled'] ?? $session->timer_enabled,
+                'dice_enabled' => $data['dice_enabled'] ?? $session->dice_enabled,
             ]);
 
             if (array_key_exists('groups', $data)) {

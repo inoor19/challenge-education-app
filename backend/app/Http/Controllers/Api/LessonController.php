@@ -33,6 +33,7 @@ class LessonController extends Controller
             })
             ->orderBy('chapter_id')
             ->orderBy('sort_order')
+            ->orderBy('id')
             ->get();
 
         return response()->json(LessonResource::collection($lessons));

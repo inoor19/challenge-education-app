@@ -171,6 +171,20 @@ class Question {
   bool get isHard => level == 'hard';
 
   String get levelLabel => level == 'easy' ? 'سهل' : 'صعب';
+
+  String get typeLabel => switch (questionType) {
+        'multiple_choice' => 'اختيار من متعدد',
+        'true_false' => 'صح أو خطأ',
+        'text' => 'مقالي',
+        _ => questionType,
+      };
+
+  /// Non-empty answer options, in their original A–D order.
+  List<String> get options => [optionA, optionB, optionC, optionD]
+      .whereType<String>()
+      .map((option) => option.trim())
+      .where((option) => option.isNotEmpty)
+      .toList();
 }
 
 class ChallengeGroup {
@@ -274,6 +288,7 @@ class ChallengeSession {
   final List<Lesson> lessons;
   final int timerSeconds;
   final bool timerEnabled;
+  final bool diceEnabled;
   final String status;
   final int? currentTurnGroupId;
   final String? startedAt;
@@ -291,6 +306,7 @@ class ChallengeSession {
     required this.lessons,
     required this.timerSeconds,
     required this.timerEnabled,
+    this.diceEnabled = true,
     required this.status,
     this.currentTurnGroupId,
     this.startedAt,
@@ -317,6 +333,7 @@ class ChallengeSession {
             .toList(),
         timerSeconds: json['timer_seconds'] ?? 60,
         timerEnabled: json['timer_enabled'] ?? true,
+        diceEnabled: json['dice_enabled'] ?? true,
         status: json['status'] ?? 'active',
         currentTurnGroupId: json['current_turn_group_id'],
         startedAt: json['started_at'],
@@ -335,6 +352,7 @@ class ChallengeSession {
     bool clearCurrentTurnGroup = false,
     int? timerSeconds,
     bool? timerEnabled,
+    bool? diceEnabled,
     List<ChallengeGroup>? groups,
     List<ChallengeQuestionItem>? questions,
   }) =>
@@ -348,6 +366,7 @@ class ChallengeSession {
         lessons: lessons,
         timerSeconds: timerSeconds ?? this.timerSeconds,
         timerEnabled: timerEnabled ?? this.timerEnabled,
+        diceEnabled: diceEnabled ?? this.diceEnabled,
         status: status ?? this.status,
         currentTurnGroupId: clearCurrentTurnGroup
             ? null

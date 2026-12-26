@@ -20,6 +20,7 @@ class ChallengeSession extends Model
         'subject_part_id',
         'timer_seconds',
         'timer_enabled',
+        'dice_enabled',
         'status',
         'current_turn_group_id',
         'started_at',
@@ -28,6 +29,7 @@ class ChallengeSession extends Model
 
     protected $casts = [
         'timer_enabled' => 'boolean',
+        'dice_enabled' => 'boolean',
         'timer_seconds' => 'integer',
         'current_turn_group_id' => 'integer',
         'started_at' => 'datetime',

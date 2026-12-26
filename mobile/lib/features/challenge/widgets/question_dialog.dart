@@ -38,7 +38,7 @@ class _QuestionDialogState extends ConsumerState<QuestionDialog> {
     final state = ref.read(challengeProvider);
     _questionSnapshot = state.activeQuestion;
     _answeringGroupSnapshot = state.currentGroup;
-    _diceValueSnapshot = state.currentDiceValue;
+    _diceValueSnapshot = state.effectiveDiceValue;
     _loadSoundPreference();
   }
 
@@ -69,7 +69,7 @@ class _QuestionDialogState extends ConsumerState<QuestionDialog> {
 
     final question = activeQuestion.question!;
     final currentGroup = _answeringGroupSnapshot ?? state.currentGroup;
-    final diceValue = _diceValueSnapshot ?? state.currentDiceValue;
+    final diceValue = _diceValueSnapshot ?? state.effectiveDiceValue;
     final size = MediaQuery.of(context).size;
     final isTablet = size.width > 650;
     final canAnswer =
@@ -188,6 +188,7 @@ class _QuestionDialogState extends ConsumerState<QuestionDialog> {
                           : _DiceInfoBanner(
                               diceValue: diceValue,
                               isHard: question.isHard,
+                              diceEnabled: state.diceEnabled,
                             ),
                       if (currentGroup != null) ...[
                         const SizedBox(height: 16),
@@ -605,8 +606,13 @@ class _LevelBadge extends StatelessWidget {
 class _DiceInfoBanner extends StatelessWidget {
   final int diceValue;
   final bool isHard;
+  final bool diceEnabled;
 
-  const _DiceInfoBanner({required this.diceValue, required this.isHard});
+  const _DiceInfoBanner({
+    required this.diceValue,
+    required this.isHard,
+    this.diceEnabled = true,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -638,9 +644,13 @@ class _DiceInfoBanner extends StatelessWidget {
           const SizedBox(width: 10),
           Expanded(
             child: Text(
-              isHard
-                  ? 'النرد $diceValue x 2 = $points نقطة للسؤال الصعب'
-                  : 'النرد $diceValue = $points نقطة للسؤال السهل',
+              !diceEnabled
+                  ? (isHard
+                      ? 'بدون نرد: $points نقطة للسؤال الصعب'
+                      : 'بدون نرد: $points نقطة للسؤال السهل')
+                  : isHard
+                      ? 'النرد $diceValue x 2 = $points نقطة للسؤال الصعب'
+                      : 'النرد $diceValue = $points نقطة للسؤال السهل',
               style: const TextStyle(
                 fontFamily: 'Tajawal',
                 color: AppTheme.accent,

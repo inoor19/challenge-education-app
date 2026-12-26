@@ -45,7 +45,7 @@ class Chapter extends Model
 
     public function lessons(): HasMany
     {
-        return $this->hasMany(Lesson::class)->orderBy('sort_order');
+        return $this->hasMany(Lesson::class)->orderBy('sort_order')->orderBy('id');
     }
 
     public function challengeSessions(): BelongsToMany
@@ -55,7 +55,7 @@ class Chapter extends Model
 
     public function scopeActive($query)
     {
-        return $query->where('is_active', true)->orderBy('sort_order');
+        return $query->where('is_active', true)->orderBy('sort_order')->orderBy('id');
     }
 
     public function scopeVisibleTo($query, User $user)

@@ -530,6 +530,7 @@ class _EditChallengeDialogState extends ConsumerState<_EditChallengeDialog> {
   final List<_GroupDraft> _groups = [];
   bool _isSaving = false;
   bool _timerEnabled = true;
+  bool _diceEnabled = true;
   late int _timerSeconds;
   String? _error;
 
@@ -537,6 +538,7 @@ class _EditChallengeDialogState extends ConsumerState<_EditChallengeDialog> {
   void initState() {
     super.initState();
     _timerEnabled = widget.challenge.timerEnabled;
+    _diceEnabled = widget.challenge.diceEnabled;
     _timerSeconds = widget.challenge.timerSeconds;
     for (final group in widget.challenge.groups) {
       _groups.add(_GroupDraft(
@@ -622,6 +624,7 @@ class _EditChallengeDialogState extends ConsumerState<_EditChallengeDialog> {
             challengeId: widget.challenge.id,
             timerSeconds: _timerSeconds,
             timerEnabled: _timerEnabled,
+            diceEnabled: _diceEnabled,
             groups: payload,
           );
       if (mounted) Navigator.of(context).pop(true);
@@ -646,6 +649,16 @@ class _EditChallengeDialogState extends ConsumerState<_EditChallengeDialog> {
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
+            SwitchListTile(
+              value: _diceEnabled,
+              onChanged: (value) => setState(() => _diceEnabled = value),
+              title: const Text('تفعيل النرد'),
+              subtitle: Text(
+                _diceEnabled
+                    ? 'النرد يحدد نقاط كل سؤال'
+                    : 'بدون نرد: السهل نقطة والصعب نقطتان',
+              ),
+            ),
             SwitchListTile(
               value: _timerEnabled,
               onChanged: (value) => setState(() => _timerEnabled = value),
