@@ -1,0 +1,53 @@
+# Codemagic: build the iOS app on a cloud Mac and upload it to TestFlight.
+# Started manually from the Codemagic dashboard ("Start new build").
+#
+# Setup in Codemagic (one time):
+#   Team settings -> Integrations -> Developer Portal -> Connect, name it: codemagic_asc
+#   (App Store Connect API key: Issuer ID, Key ID, .p8 file)
+#   App -> Environment variables: APP_STORE_APP_ID = <numeric Apple ID>, group: app_store
+workflows:
+  ios-testflight:
+    name: iOS -> TestFlight
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: codemagic_asc
+    environment:
+      flutter: 3.47.1
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.challenge-education.app
+      groups:
+        - app_store   # holds APP_STORE_APP_ID (numeric Apple ID from App Store Connect > App Information)
+    scripts:
+      - name: Flutter packages
+        working_directory: mobile
+        script: flutter pub get
+      - name: CocoaPods
+        working_directory: mobile/ios
+        script: pod install --repo-update
+      - name: Apply signing profiles
+        script: xcode-project use-profiles
+      - name: Build IPA
+        working_directory: mobile
+        script: |
+          num() { case "$1" in ''|*[!0-9]*) echo 0 ;; *) echo "$1" ;; esac; }
+          TF=$(num "$(app-store-connect get-latest-testflight-build-number "$APP_STORE_APP_ID" 2>/dev/null | tail -1)")
+          AS=$(num "$(app-store-connect get-latest-app-store-build-number "$APP_STORE_APP_ID" 2>/dev/null | tail -1)")
+          LATEST=$(( TF > AS ? TF : AS ))
+          NEXT=$((LATEST + 1))
+          [ "$NEXT" -lt 8 ] && NEXT=8
+          echo "Build number: $NEXT"
+          flutter build ipa --release \
+            --build-name=1.0.1 \
+            --build-number=$NEXT \
+            --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - mobile/build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    publishing:
+      app_store_connect:
+        auth: integration
+        submit_to_testflight: false
