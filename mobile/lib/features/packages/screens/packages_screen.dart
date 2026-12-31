@@ -350,7 +350,7 @@ class _GradePackagesList extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           children: [
             Text(
-              'اختر المادة لـ${group.label}',
+              'اختر المادة - ${group.label}',
               style: const TextStyle(
                 fontFamily: 'Tajawal',
                 color: AppTheme.textDark,

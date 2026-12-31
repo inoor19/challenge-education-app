@@ -440,7 +440,10 @@ class _ArenaStageState extends ConsumerState<_ArenaStage> {
       ),
       child: Column(
         children: [
-          _TurnPill(group: widget.arenaState.currentGroup),
+          _TurnPill(
+            group: widget.arenaState.currentGroup,
+            diceEnabled: widget.arenaState.diceEnabled,
+          ),
           const SizedBox(height: 10),
           Expanded(
             child: _QuestionBoard(
@@ -481,8 +484,9 @@ class _ArenaStageState extends ConsumerState<_ArenaStage> {
 
 class _TurnPill extends StatelessWidget {
   final ChallengeGroup? group;
+  final bool diceEnabled;
 
-  const _TurnPill({required this.group});
+  const _TurnPill({required this.group, this.diceEnabled = true});
 
   @override
   Widget build(BuildContext context) {
@@ -501,7 +505,9 @@ class _TurnPill extends StatelessWidget {
             child: Text(
               group == null
                   ? 'لا توجد مجموعة حالية'
-                  : 'دور ${group!.name} لرمي النرد',
+                  : diceEnabled
+                      ? 'دور ${group!.name} لرمي النرد'
+                      : 'دور ${group!.name}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
